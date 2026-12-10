@@ -1,0 +1,10 @@
+dist/
+__pycache__/
+queue.json
+offers.local.json
+.env
+factory.local.json
+factory-history.local.json
+factory-auto.local.json
+factory-traffic.local.json
+factory-ideas.local.json
