@@ -30,3 +30,22 @@ El catálogo personalizado y el historial se conservan en factory.local.json y f
 
 El modo por lotes genera hasta dos ideas iniciales por ciclo y se detiene al agotar la cola. El modo automático repite el ciclo cada minuto mientras el servidor está activo. El CSV de páginas de Search Console se puede pegar en el panel para priorizar las plantillas con más clics. Cada importación sustituye la instantánea anterior.
 También admite CSV de consultas y clics. La fábrica extrae tamaños de pedido de cupcakes, número de invitados y diámetros de moldes para incorporar ejemplos de cálculo concretos, elimina duplicados y conserva las ideas en factory-ideas.local.json.
+
+## Gitflow y Cloudflare Pages Free
+
+La rama de producción es `main`. Integra cada `feature/*` en `develop`. Abre `release/*` desde `develop`, valida el catálogo y fusiona la release en `main` y de vuelta en `develop`. Etiqueta el commit de producción como `vX.Y.Z`. Los arreglos urgentes salen de `main` en `hotfix/*` y vuelven a ambas ramas.
+
+En Cloudflare, crea un proyecto **Workers & Pages → Pages → Connect to Git**, selecciona este repositorio y configura:
+
+| Campo | Valor |
+|---|---|
+| Rama de producción | main |
+| Rama de previsualización recomendada | develop |
+| Framework | None |
+| Comando de compilación | python3 build.py |
+| Directorio de salida | dist |
+| Directorio raíz | raíz del repositorio |
+
+El proyecto sirve archivos estáticos bajo el plan Free. El panel Python, su estado privado y el renderizado de vídeo se ejecutan localmente. Para usar un dominio estable en los enlaces canónicos y el sitemap, define SITE_URL en producción con el origen HTTPS asignado al proyecto. Las vistas previas de ramas llevan una directiva noindex.
+
+Para promover cambios hechos en el panel, ejecuta `python3 scripts/export_catalog.py` en tu rama de trabajo y revisa el diff de `publication/`. Cloudflare reconstruye desde esas dos configuraciones versionadas. El historial, los CSV y las credenciales se mantienen fuera del repositorio. Los vídeos generados localmente se gestionan por separado.

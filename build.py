@@ -9,13 +9,18 @@ from catalog import tools, markets, colombia_examples
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "dist"
-BASE = os.getenv("SITE_URL", "").rstrip("/")
+BASE = (os.getenv("SITE_URL") or os.getenv("CF_PAGES_URL", "")).rstrip("/")
 if BASE and (urlparse(BASE).scheme != "https" or not urlparse(BASE).hostname):
     raise ValueError("SITE_URL debe ser una URL pública HTTPS")
-offers_path = ROOT / "offers.local.json"
-offers = json.loads(offers_path.read_text()) if offers_path.exists() else {}
-variants_file = ROOT / "factory.local.json"
-variants = json.loads(variants_file.read_text()) if variants_file.exists() else {}
+def settings_file(local, published):
+    private = ROOT / local
+    if not os.getenv("CF_PAGES") and private.exists():
+        return private
+    return ROOT / "publication" / published
+
+offers = json.loads(settings_file("offers.local.json", "offers.json").read_text())
+variants = json.loads(settings_file("factory.local.json", "tools.json").read_text())
+
 def kind_of(key):
     return variants[key]["kind"] if key in variants else key
 
@@ -105,6 +110,13 @@ def build():
     else:
         sitemap.unlink(missing_ok=True)
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\n" + (f"Sitemap: {BASE}/sitemap.xml\n" if BASE else ""))
+    if os.getenv("CF_PAGES"):
+        (OUT / "404.html").write_text('<!doctype html><html lang="es"><title>Página no encontrada</title><h1>Página no encontrada</h1><a href="/">Abrir herramientas</a></html>')
+        if os.getenv("CF_PAGES_BRANCH") != "main":
+            (OUT / "_headers").write_text("/*\n  X-Robots-Tag: noindex\n")
+            (OUT / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
+        else:
+            (OUT / "_headers").unlink(missing_ok=True)
     (ROOT / "queue.json").write_text(json.dumps(drafts, indent=2, ensure_ascii=False))
     print(f"{len(pages)} páginas y {len(drafts)} borradores.")
 
