@@ -36,6 +36,8 @@ SEEDS = [
 ]
 
 def read(path, fallback):
+    if not path.exists() and path in (STATE, OFFERS):
+        path = ROOT / "publication" / ("tools.json" if path == STATE else "offers.json")
     return json.loads(path.read_text()) if path.exists() else fallback
 
 def save(path, data):
